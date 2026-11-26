@@ -64,6 +64,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  padding-right: 0.12em;
 }
 
 .text-gradient-silver {

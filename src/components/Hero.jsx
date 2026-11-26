@@ -34,7 +34,7 @@ export const Hero = () => {
             {/* Main Title — Large Editorial Typography */}
             <h1 className="text-3xl sm:text-5xl lg:text-[64px] font-extrabold tracking-tight text-white leading-[1.12]">
               Windows That Open Up <br className="hidden sm:inline" />
-              <span className="text-gradient-red italic block sm:inline">New Perspectives</span>
+              <span className="text-gradient-red italic inline-block pr-3">New Perspectives</span>
             </h1>
 
             {/* Official Brochure Subtitle */}
