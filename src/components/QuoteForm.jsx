@@ -25,6 +25,21 @@ export const QuoteForm = () => {
   const [submitted, setSubmitted] = useState(false);
   const [refId, setRefId] = useState('');
 
+  // Listen for 3D Studio Spec Configuration
+  React.useEffect(() => {
+    const handleSpecConfig = (e) => {
+      if (e.detail) {
+        setFormData((prev) => ({
+          ...prev,
+          systemPreference: e.detail.systemPreference || prev.systemPreference,
+          message: e.detail.message || prev.message
+        }));
+      }
+    };
+    window.addEventListener('radiant:configureSpec', handleSpecConfig);
+    return () => window.removeEventListener('radiant:configureSpec', handleSpecConfig);
+  }, []);
+
   const validate = () => {
     const errs = {};
     if (!formData.name.trim()) errs.name = 'Please provide your full name';

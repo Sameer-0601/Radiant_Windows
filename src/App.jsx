@@ -5,12 +5,16 @@ import { TrustStats } from './components/TrustStats';
 import { About } from './components/About';
 import { ProductsServices } from './components/ProductsServices';
 import { UpvcTechnicalCatalog } from './components/UpvcTechnicalCatalog';
-import { FinishesInteractive } from './components/FinishesInteractive';
 import { WhyRadiant } from './components/WhyRadiant';
 import { ProjectsClients } from './components/ProjectsClients';
 import { QuoteForm } from './components/QuoteForm';
 import { FactoryLocations } from './components/FactoryLocations';
 import { Footer } from './components/Footer';
+
+// Lazy-load Radiant 3D Studio to keep initial page bundle ultra-lean
+const Radiant3DStudio = React.lazy(() => 
+  import('./components/Radiant3DStudio/Radiant3DStudio').then((m) => ({ default: m.Radiant3DStudio }))
+);
 
 function App() {
   return (
@@ -34,8 +38,17 @@ function App() {
         {/* 6. AMAZE uPVC Technical Catalog (Casement, Sliding, Auxiliary, Reinforcement) */}
         <UpvcTechnicalCatalog />
 
-        {/* 7. Colours and Finishes Interactive Preview */}
-        <FinishesInteractive />
+        {/* 7. Radiant 3D Studio Architectural Configurator (Lazy Loaded) */}
+        <React.Suspense fallback={
+          <div className="py-24 max-w-7xl mx-auto px-4 sm:px-8">
+            <div className="h-[460px] rounded-2xl bg-[#050B14] border border-white/10 flex flex-col items-center justify-center">
+              <div className="w-8 h-8 rounded-full border-2 border-[#E31B23] border-t-transparent animate-spin mb-3"></div>
+              <span className="text-xs font-mono text-slate-400">Loading Radiant 3D Studio...</span>
+            </div>
+          </div>
+        }>
+          <Radiant3DStudio />
+        </React.Suspense>
 
         {/* 8. Why Radiant Window Systems LLP */}
         <WhyRadiant />
