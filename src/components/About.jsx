@@ -114,7 +114,7 @@ export const About = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050B14] via-transparent to-transparent opacity-80 pointer-events-none"></div>
                 <div className="absolute bottom-4 left-4 right-4">
                   <span className="text-[10px] font-mono uppercase tracking-widest text-red-400 block mb-1">
-                    SOURCE: BROCHURE PAGE 2
+                    RADIANT WINDOW SYSTEMS LLP
                   </span>
                   <div className="text-white font-bold text-sm">
                     Verified Brand Presentation & Technical Associations

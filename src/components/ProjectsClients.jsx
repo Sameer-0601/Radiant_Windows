@@ -195,7 +195,7 @@ export const ProjectsClients = () => {
                 className="w-full h-auto object-contain rounded-lg"
               />
               <div className="text-center text-[11px] font-mono text-slate-600 pt-2">
-                Source: Radiant Window Systems LLP Corporate Brochure Page 10 — Official Client Artwork
+                Radiant Window Systems LLP — Valued Clients
               </div>
             </div>
           )}

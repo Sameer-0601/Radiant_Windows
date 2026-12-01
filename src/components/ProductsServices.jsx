@@ -119,7 +119,7 @@ export const ProductsServices = () => {
                 )}
 
                 <span className="text-[11px] font-mono text-slate-500 ml-auto">
-                  Source: {selected.brochureRef}
+                  Radiant Window Systems LLP
                 </span>
               </div>
 
