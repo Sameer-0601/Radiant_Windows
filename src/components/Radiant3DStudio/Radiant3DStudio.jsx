@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { PRODUCTS_3D, FINISHES_3D, CAMERA_PRESETS } from './configuratorData';
 import { WindowViewer } from './WindowViewer';
 import { ConfiguratorPanel } from './ConfiguratorPanel';
-import { Box, Sparkles, ShieldCheck } from 'lucide-react';
+import { Box, ShieldCheck } from 'lucide-react';
 import './radiant3d.css';
 
 export const Radiant3DStudio = () => {
