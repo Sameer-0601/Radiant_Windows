@@ -69,7 +69,7 @@ export const FactoryLocations = () => {
               <div className="mt-8 pt-4 border-t border-white/5 flex items-center justify-between text-xs font-mono">
                 <span className="text-slate-500">Source: {fac.source}</span>
                 <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fac.address)}`}
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fac.address)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-red-400 hover:text-white flex items-center gap-1 transition-colors"
