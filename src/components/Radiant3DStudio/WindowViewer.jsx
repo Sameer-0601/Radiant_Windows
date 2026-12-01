@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { buildCasementWindow, buildSlidingWindow, createFinishTexture } from './WindowModel';
+import { buildCasementWindow, buildSlidingWindow, createFinishTextures } from './WindowModel';
 import { 
   RotateCw, 
   ZoomIn, 
@@ -35,6 +35,19 @@ export const WindowViewer = ({
   const targetSphericalRef = useRef({ radius: 3.4, theta: 0.55, phi: 1.35 });
   const targetLookAtRef = useRef(new THREE.Vector3(0, 0, 0));
 
+  const finishRef = useRef(finish);
+  const openProgressRef = useRef(openProgress);
+  const currentOpenRef = useRef(openProgress);
+  const isAutoRotateRef = useRef(isAutoRotate);
+  const pointerDownPosRef = useRef({ x: 0, y: 0 });
+  const raycasterRef = useRef(new THREE.Raycaster());
+
+  useEffect(() => {
+    finishRef.current = finish;
+    openProgressRef.current = openProgress;
+    isAutoRotateRef.current = isAutoRotate;
+  });
+
   // Determine WebGL availability synchronously on initial render
   const [webGLSupported] = useState(() => {
     try {
@@ -55,7 +68,7 @@ export const WindowViewer = ({
 
     // Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#050B14');
+    scene.background = new THREE.Color('#070D18');
     sceneRef.current = scene;
 
     // Camera
@@ -81,11 +94,11 @@ export const WindowViewer = ({
 
     // Architectural Studio Lighting Setup
     // Soft Ambient
-    const ambientLight = new THREE.AmbientLight('#B8C7DC', 1.2);
+    const ambientLight = new THREE.AmbientLight('#C8D8EC', 1.4);
     scene.add(ambientLight);
 
     // Key Light (Warm daylight studio spot)
-    const keyLight = new THREE.DirectionalLight('#FFF5EB', 2.8);
+    const keyLight = new THREE.DirectionalLight('#FFF5EB', 3.0);
     keyLight.position.set(4, 5, 5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
@@ -96,14 +109,41 @@ export const WindowViewer = ({
     scene.add(keyLight);
 
     // Fill Light (Cool sky soft fill from left)
-    const fillLight = new THREE.DirectionalLight('#C7DCF8', 1.4);
+    const fillLight = new THREE.DirectionalLight('#C7DCF8', 1.5);
     fillLight.position.set(-4, 3, 3);
     scene.add(fillLight);
 
     // Rim / Backlight for profile edge definition
-    const rimLight = new THREE.DirectionalLight('#E31B23', 0.6); // Subtle Radiant Red accent rim
+    const rimLight = new THREE.DirectionalLight('#E31B23', 0.5); // Subtle Radiant Red accent rim
     rimLight.position.set(0, 4, -4);
     scene.add(rimLight);
+
+    // 360-degree Seamless Architectural Daylight Sky Dome (never blocks camera on 360 orbit)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 512;
+    skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyGrad = skyCtx.createLinearGradient(0, 0, 0, 512);
+    skyGrad.addColorStop(0.0, '#0B192C');
+    skyGrad.addColorStop(0.35, '#1E3A5F');
+    skyGrad.addColorStop(0.52, '#8CB9D8');
+    skyGrad.addColorStop(0.56, '#D6E6F2');
+    skyGrad.addColorStop(0.62, '#1E293B');
+    skyGrad.addColorStop(1.0, '#070D18');
+    skyCtx.fillStyle = skyGrad;
+    skyCtx.fillRect(0, 0, 512, 512);
+
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    const skyDomeGeom = new THREE.SphereGeometry(20, 32, 24);
+    const skyDomeMat = new THREE.MeshBasicMaterial({
+      map: skyTex,
+      side: THREE.BackSide,
+      depthWrite: false
+    });
+    const skyDome = new THREE.Mesh(skyDomeGeom, skyDomeMat);
+    skyDome.name = 'SkyDome360';
+    scene.add(skyDome);
 
     // Ground Shadow Catcher Plane
     const groundGeom = new THREE.PlaneGeometry(12, 12);
@@ -114,17 +154,28 @@ export const WindowViewer = ({
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Subtle Architectural Studio Grid Floor
+    // Subtle Architectural Studio Grid Floor + Sleek Display Plinth
     const gridHelper = new THREE.GridHelper(8, 16, '#1E293B', '#0F172A');
     gridHelper.position.y = -0.925;
     scene.add(gridHelper);
+
+    const plinthGeom = new THREE.BoxGeometry(2.3, 0.06, 0.55);
+    const plinthMat = new THREE.MeshStandardMaterial({
+      color: '#0F172A',
+      roughness: 0.35,
+      metalness: 0.4
+    });
+    const plinth = new THREE.Mesh(plinthGeom, plinthMat);
+    plinth.position.set(0, -0.89, 0);
+    plinth.receiveShadow = true;
+    scene.add(plinth);
 
     // Animation Loop with smooth damping
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
 
       // Auto-rotation when enabled
-      if (isAutoRotate && !isDraggingRef.current) {
+      if (isAutoRotateRef.current && !isDraggingRef.current) {
         targetSphericalRef.current.theta += 0.004;
       }
 
@@ -135,10 +186,8 @@ export const WindowViewer = ({
       s.theta += (ts.theta - s.theta) * 0.08;
       s.phi += (ts.phi - s.phi) * 0.08;
 
-      // Restrict phi to avoid gimbal flip
       s.phi = Math.max(0.15, Math.min(Math.PI - 0.15, s.phi));
 
-      // Spherical to Cartesian
       const x = s.radius * Math.sin(s.phi) * Math.sin(s.theta);
       const y = s.radius * Math.cos(s.phi);
       const z = s.radius * Math.sin(s.phi) * Math.cos(s.theta);
@@ -146,12 +195,20 @@ export const WindowViewer = ({
       camera.position.set(x, y, z);
       camera.lookAt(targetLookAtRef.current);
 
+      // Smoothly damp window open/close animation
+      if (modelInstanceRef.current && modelInstanceRef.current.setOpen) {
+        const diff = openProgressRef.current - currentOpenRef.current;
+        if (Math.abs(diff) > 0.0005) {
+          currentOpenRef.current += diff * 0.14;
+          modelInstanceRef.current.setOpen(currentOpenRef.current);
+        }
+      }
+
       renderer.render(scene, camera);
     };
 
     animate();
 
-    // Resize Handler
     const handleResize = () => {
       if (!container || !camera || !renderer) return;
       const newW = container.clientWidth;
@@ -171,38 +228,37 @@ export const WindowViewer = ({
       }
       renderer.dispose();
     };
-  }, [webGLSupported, isAutoRotate]);
+  }, [webGLSupported]);
 
-  // 2. Build or Re-build the 3D Model when product or finish changes
+  // 2. Build or Re-build the 3D Model ONLY when product type changes (Casement vs Sliding)
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
 
-    // Remove existing window model
     if (modelInstanceRef.current && modelInstanceRef.current.root) {
       scene.remove(modelInstanceRef.current.root);
     }
 
-    // Build new window model
     let instance;
     if (product.id === 'casement') {
-      instance = buildCasementWindow(finish, openProgress);
+      instance = buildCasementWindow(finishRef.current, openProgressRef.current);
     } else {
-      instance = buildSlidingWindow(finish, openProgress);
+      instance = buildSlidingWindow(finishRef.current, openProgressRef.current);
     }
 
     modelInstanceRef.current = instance;
     scene.add(instance.root);
-  }, [product, finish, openProgress]);
+  }, [product.id]);
 
-  // 3. Update Material texture and properties dynamically without rebuilding entire mesh
+  // 3. Update Material texture and properties dynamically without rebuilding entire mesh or resetting background
   useEffect(() => {
     if (modelInstanceRef.current && modelInstanceRef.current.frameMat) {
       const mat = modelInstanceRef.current.frameMat;
-      const tex = createFinishTexture(finish);
-      mat.color.set(finish.hex);
-      mat.map = tex;
-      mat.bumpMap = tex;
+      const { colorTexture, bumpTexture } = createFinishTextures(finish);
+      mat.color.set('#FFFFFF');
+      mat.map = colorTexture;
+      mat.bumpMap = bumpTexture;
+      mat.bumpScale = 0.018;
       mat.roughness = finish.roughness;
       mat.metalness = finish.metalness;
       mat.needsUpdate = true;
@@ -247,10 +303,11 @@ export const WindowViewer = ({
     }
   }, [cameraPreset]);
 
-  // Pointer Interaction Handlers for smooth touch & mouse orbit
+  // Pointer Interaction Handlers for smooth touch & mouse orbit + click-to-open
   const handlePointerDown = (e) => {
     isDraggingRef.current = true;
     previousPointerPosRef.current = { x: e.clientX, y: e.clientY };
+    pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
     if (mountRef.current) mountRef.current.setPointerCapture(e.pointerId);
   };
 
@@ -262,15 +319,36 @@ export const WindowViewer = ({
 
     previousPointerPosRef.current = { x: e.clientX, y: e.clientY };
 
-    const sensitivity = 0.005;
+    const sensitivity = 0.0055;
     targetSphericalRef.current.theta -= deltaX * sensitivity;
-    targetSphericalRef.current.phi -= deltaY * sensitivity;
+    targetSphericalRef.current.phi = Math.max(
+      0.2,
+      Math.min(Math.PI - 0.2, targetSphericalRef.current.phi - deltaY * sensitivity)
+    );
   };
 
   const handlePointerUp = (e) => {
     isDraggingRef.current = false;
     if (mountRef.current && mountRef.current.hasPointerCapture(e.pointerId)) {
       mountRef.current.releasePointerCapture(e.pointerId);
+    }
+
+    // If it was a clean tap/click (not a drag), raycast to toggle window open/close
+    const moveDist = Math.hypot(
+      e.clientX - pointerDownPosRef.current.x,
+      e.clientY - pointerDownPosRef.current.y
+    );
+    if (moveDist < 6 && mountRef.current && cameraRef.current && modelInstanceRef.current?.root) {
+      const rect = mountRef.current.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycasterRef.current.setFromCamera(ndc, cameraRef.current);
+      const hits = raycasterRef.current.intersectObject(modelInstanceRef.current.root, true);
+      if (hits.length > 0 && onOpenProgressChange) {
+        onOpenProgressChange(openProgressRef.current < 0.5 ? 1 : 0);
+      }
     }
   };
 
