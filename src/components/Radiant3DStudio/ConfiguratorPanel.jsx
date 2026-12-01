@@ -42,9 +42,6 @@ export const ConfiguratorPanel = ({
               <SlidersHorizontal className="w-3.5 h-3.5" />
               ARCHITECTURAL CONFIGURATOR
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-[10px] font-mono text-emerald-400">
-              Interactive 3D Engine
-            </span>
           </div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-1">
             Configure Your System

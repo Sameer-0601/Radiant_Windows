@@ -90,10 +90,6 @@ export const Radiant3DStudio = () => {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>25-Yr Anti-Fading ASA Warranty</span>
             </span>
-            <span className="text-xs font-mono text-slate-300 bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>WebGL Hardware Accelerated</span>
-            </span>
           </div>
         </div>
 

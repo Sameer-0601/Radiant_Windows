@@ -390,9 +390,10 @@ export const WindowViewer = ({
   }
 
   return (
-    <div 
-      className="relative w-full h-[460px] sm:h-[560px] lg:h-[620px] rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#08101E] to-[#040810] shadow-2xl select-none group"
-    >
+    <div className="w-full flex flex-col gap-3">
+      <div 
+        className="relative w-full h-[360px] sm:h-[480px] lg:h-[560px] rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#08101E] to-[#040810] shadow-2xl select-none group"
+      >
       {/* 3D WebGL Canvas Host */}
       <div
         ref={mountRef}
@@ -459,15 +460,22 @@ export const WindowViewer = ({
         </button>
       </div>
 
-      {/* Interactive Opening Mechanism Slider Bar */}
-      <div className="absolute bottom-4 left-4 right-4 z-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#050B14]/90 backdrop-blur-xl p-3 sm:p-4 rounded-xl border border-white/15 shadow-2xl">
+      {/* Helpful Hint on Hover */}
+      <div className="absolute bottom-3 left-3 pointer-events-none hidden md:flex items-center gap-1.5 text-[10px] font-mono text-slate-400 bg-black/40 px-2 py-1 rounded backdrop-blur">
+        <Eye className="w-3 h-3 text-red-400" />
+        <span>Drag to rotate 360° • Scroll to zoom</span>
+      </div>
+    </div>
+
+      {/* Interactive Opening Mechanism Slider Bar (positioned cleanly below the 3D frame) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#050B14]/95 backdrop-blur-xl p-3 sm:p-4 rounded-xl border border-white/15 shadow-xl">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-[#E31B23]/20 border border-[#E31B23]/30 flex items-center justify-center text-[#E31B23] shrink-0">
             <Sliders className="w-4 h-4" />
           </div>
           <div>
             <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-              Interactive Hardware Action
+              Hardware Action
             </div>
             <div className="text-white text-xs font-bold">
               {product.mechanismType === 'hinged' ? 'Hinged Shutter Angle' : 'Horizontal Glide Slide'}:{' '}
@@ -481,7 +489,7 @@ export const WindowViewer = ({
         </div>
 
         {/* Range Slider */}
-        <div className="flex-1 max-w-xs flex items-center gap-3">
+        <div className="flex-1 sm:max-w-xs flex items-center gap-3">
           <span className="text-[10px] font-mono text-slate-400">Closed</span>
           <input
             type="range"
@@ -498,16 +506,10 @@ export const WindowViewer = ({
         {/* Quick Open/Close Action Toggle */}
         <button
           onClick={() => onOpenProgressChange(openProgress > 0.05 ? 0 : 0.65)}
-          className="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-xs font-bold transition-colors shrink-0"
+          className="px-3.5 py-2 sm:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-xs font-bold transition-colors shrink-0 text-center"
         >
           {openProgress > 0.05 ? 'Close Window' : 'Open Window'}
         </button>
-      </div>
-
-      {/* Helpful Hint on Hover */}
-      <div className="absolute bottom-20 left-4 pointer-events-none hidden md:flex items-center gap-1.5 text-[10px] font-mono text-slate-400 bg-black/40 px-2 py-1 rounded backdrop-blur">
-        <Eye className="w-3 h-3 text-red-400" />
-        <span>Drag to rotate 360° • Scroll to zoom</span>
       </div>
     </div>
   );
