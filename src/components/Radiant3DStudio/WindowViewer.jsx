@@ -13,8 +13,11 @@ import {
 
 export const WindowViewer = ({
   product,
+  variantId,
+  meshEnabled,
   finish,
   openProgress,
+  panelOpen,
   onOpenProgressChange,
   cameraPreset,
   isAutoRotate,
@@ -37,6 +40,7 @@ export const WindowViewer = ({
 
   const finishRef = useRef(finish);
   const openProgressRef = useRef(openProgress);
+  const panelOpenRef = useRef(panelOpen);
   const currentOpenRef = useRef(openProgress);
   const isAutoRotateRef = useRef(isAutoRotate);
   const pointerDownPosRef = useRef({ x: 0, y: 0 });
@@ -45,6 +49,7 @@ export const WindowViewer = ({
   useEffect(() => {
     finishRef.current = finish;
     openProgressRef.current = openProgress;
+    panelOpenRef.current = panelOpen;
     isAutoRotateRef.current = isAutoRotate;
   });
 
@@ -195,8 +200,8 @@ export const WindowViewer = ({
       camera.position.set(x, y, z);
       camera.lookAt(targetLookAtRef.current);
 
-      // Smoothly damp window open/close animation
-      if (modelInstanceRef.current && modelInstanceRef.current.setOpen) {
+      // Smoothly damp window open/close animation when using unified slider
+      if (!panelOpenRef.current && modelInstanceRef.current && modelInstanceRef.current.setOpen) {
         const diff = openProgressRef.current - currentOpenRef.current;
         if (Math.abs(diff) > 0.0005) {
           currentOpenRef.current += diff * 0.14;
@@ -240,15 +245,16 @@ export const WindowViewer = ({
     }
 
     let instance;
+    const buildOptions = { variantId, panelOpen: panelOpenRef.current, meshOptions: { enabled: !!meshEnabled } };
     if (product.id === 'casement') {
-      instance = buildCasementWindow(finishRef.current, openProgressRef.current);
+      instance = buildCasementWindow(finishRef.current, openProgressRef.current, buildOptions);
     } else {
-      instance = buildSlidingWindow(finishRef.current, openProgressRef.current);
+      instance = buildSlidingWindow(finishRef.current, openProgressRef.current, buildOptions);
     }
 
     modelInstanceRef.current = instance;
     scene.add(instance.root);
-  }, [product.id]);
+  }, [product.id, variantId, meshEnabled]);
 
   // 3. Update Material texture and properties dynamically without rebuilding entire mesh or resetting background
   useEffect(() => {
@@ -268,9 +274,9 @@ export const WindowViewer = ({
   // 4. Update Opening Mechanism progress
   useEffect(() => {
     if (modelInstanceRef.current && modelInstanceRef.current.setOpen) {
-      modelInstanceRef.current.setOpen(openProgress);
+      modelInstanceRef.current.setOpen(panelOpen || openProgress);
     }
-  }, [openProgress]);
+  }, [openProgress, panelOpen]);
 
   // 5. Handle Camera Preset change
   useEffect(() => {

@@ -262,13 +262,74 @@ export function createGlassMaterial() {
 }
 
 /**
- * Builds the Complete 3D Casement Window Assembly
+ * Optional Mosquito Mesh 3D Component Slot
+ * Renders a removable mosquito mesh screen assembly when enabled.
  */
-export function buildCasementWindow(finish, openProgress = 0.25) {
+export function attachMosquitoMeshComponent(root, meshOptions = null) {
+  if (!meshOptions || !meshOptions.enabled) return null;
+
+  const { width = 1.6, height = 1.7, zOffset = -0.075 } = meshOptions;
+  const meshGroup = new THREE.Group();
+  meshGroup.name = 'MosquitoMeshAssembly';
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: '#1F242B',
+    roughness: 0.45,
+    metalness: 0.35
+  });
+
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: '#0F141A',
+    transparent: true,
+    opacity: 0.38,
+    roughness: 0.85,
+    metalness: 0.1,
+    side: THREE.DoubleSide
+  });
+
+  const mW = width - 0.14;
+  const mH = height - 0.14;
+  const border = 0.025;
+  const depth = 0.014;
+
+  // Slim perimeter mesh frame
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(mW, border, depth), frameMat);
+  topBar.position.set(0, mH / 2 - border / 2, 0);
+  meshGroup.add(topBar);
+
+  const bottomBar = new THREE.Mesh(new THREE.BoxGeometry(mW, border, depth), frameMat);
+  bottomBar.position.set(0, -mH / 2 + border / 2, 0);
+  meshGroup.add(bottomBar);
+
+  const leftBar = new THREE.Mesh(new THREE.BoxGeometry(border, mH - border * 2, depth), frameMat);
+  leftBar.position.set(-mW / 2 + border / 2, 0, 0);
+  meshGroup.add(leftBar);
+
+  const rightBar = new THREE.Mesh(new THREE.BoxGeometry(border, mH - border * 2, depth), frameMat);
+  rightBar.position.set(mW / 2 - border / 2, 0, 0);
+  meshGroup.add(rightBar);
+
+  // Fine mesh screen plane
+  const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(mW - border * 2, mH - border * 2), screenMat);
+  meshGroup.add(screenPlane);
+
+  meshGroup.position.set(0, 0, zOffset);
+  root.add(meshGroup);
+  return meshGroup;
+}
+
+/**
+ * Builds the Complete 3D Casement Window Assembly
+ * Supports 'casement-2' (2-panel) and 'casement-3' (3-panel with fixed centre).
+ */
+export function buildCasementWindow(finish, openProgress = 0.25, options = {}) {
+  const { variantId = 'casement-2', panelOpen = null, meshOptions = null } = options;
+  const isThreePanel = variantId === 'casement-3';
+
   const root = new THREE.Group();
   root.name = 'CasementAssembly';
 
-  const width = 1.6;
+  const width = isThreePanel ? 2.1 : 1.6;
   const height = 1.7;
   const frameDepth = 0.11;
   const frameThick = 0.075;
@@ -294,14 +355,40 @@ export function buildCasementWindow(finish, openProgress = 0.25) {
     roughness: 0.25
   });
 
-  // 1. Fixed Outer Frame with central vertical mullion
-  const outerFrame = createOuterFrame(width, height, frameDepth, frameThick, frameMat, true);
+  // 1. Fixed Outer Frame
+  const outerFrame = createOuterFrame(width, height, frameDepth, frameThick, frameMat, !isThreePanel);
   root.add(outerFrame);
 
   const halfW = width / 2;
   const mullionThick = frameThick * 0.9;
-  const bayW = (width - frameThick * 2 - mullionThick) / 2;
   const bayH = height - frameThick * 2;
+  const bayW = isThreePanel
+    ? (width - frameThick * 2 - mullionThick * 2) / 3
+    : (width - frameThick * 2 - mullionThick) / 2;
+
+  if (isThreePanel) {
+    // Two vertical mullions separating Left, Fixed Centre, and Right bays
+    const mullionGeom = new THREE.BoxGeometry(mullionThick, bayH, frameDepth * 0.95);
+    const mullionOffset = bayW / 2 + mullionThick / 2;
+
+    const leftMullion = new THREE.Mesh(mullionGeom, frameMat);
+    leftMullion.position.set(-mullionOffset, 0, 0);
+    leftMullion.castShadow = true;
+    leftMullion.receiveShadow = true;
+    root.add(leftMullion);
+
+    const rightMullion = new THREE.Mesh(mullionGeom, frameMat);
+    rightMullion.position.set(mullionOffset, 0, 0);
+    rightMullion.castShadow = true;
+    rightMullion.receiveShadow = true;
+    root.add(rightMullion);
+
+    // Fixed Centre Panel (non-opening, no handle)
+    const centrePanel = createSashPanel(bayW, bayH, sashDepth * 0.85, sashThick * 0.85, frameMat, glassMat);
+    centrePanel.name = 'FixedCentrePanel';
+    centrePanel.position.set(0, 0, 0);
+    root.add(centrePanel);
+  }
 
   // 2. Left Shutter Assembly (Hinged at outer left edge)
   const leftHingeX = -halfW + frameThick;
@@ -335,37 +422,49 @@ export function buildCasementWindow(finish, openProgress = 0.25) {
 
   root.add(rightPivot);
 
-  // Open / Close controller function
+  // Open / Close controller function (supports unified number or independent { left, right })
   const maxAngle = (65 * Math.PI) / 180;
-  const setOpen = (progress) => {
-    const p = Math.max(0, Math.min(1, progress));
-    const angle = p * maxAngle;
-    leftPivot.rotation.y = -angle;
-    rightPivot.rotation.y = angle;
-    // Rotate handles 90 deg when unlatched/open
-    const handleTurn = Math.min(1, p * 4) * (Math.PI / 2);
-    leftHandle.rotation.z = handleTurn;
-    rightHandle.rotation.z = -handleTurn;
+  const setOpen = (progressOrMap) => {
+    const leftVal = typeof progressOrMap === 'object' && progressOrMap !== null
+      ? (progressOrMap.left ?? 0)
+      : progressOrMap;
+    const rightVal = typeof progressOrMap === 'object' && progressOrMap !== null
+      ? (progressOrMap.right ?? 0)
+      : progressOrMap;
+
+    const pL = Math.max(0, Math.min(1, leftVal));
+    const pR = Math.max(0, Math.min(1, rightVal));
+
+    leftPivot.rotation.y = -(pL * maxAngle);
+    rightPivot.rotation.y = pR * maxAngle;
+
+    leftHandle.rotation.z = Math.min(1, pL * 4) * (Math.PI / 2);
+    rightHandle.rotation.z = -Math.min(1, pR * 4) * (Math.PI / 2);
   };
 
-  setOpen(openProgress);
+  setOpen(panelOpen || openProgress);
+  attachMosquitoMeshComponent(root, meshOptions?.enabled ? { enabled: true, width, height, zOffset: -frameDepth / 2 - 0.012 } : null);
 
-  return { root, setOpen, frameMat, type: 'casement' };
+  return { root, setOpen, frameMat, type: 'casement', variantId };
 }
 
 /**
  * Builds the Complete 3D Sliding Window Assembly
+ * Supports 'sliding-2' (2-track, 2 panels) and 'sliding-3' (3-track, 3 panels).
  */
-export function buildSlidingWindow(finish, openProgress = 0.40) {
+export function buildSlidingWindow(finish, openProgress = 0.40, options = {}) {
+  const { variantId = 'sliding-2', panelOpen = null, meshOptions = null } = options;
+  const isThreeTrack = variantId === 'sliding-3';
+
   const root = new THREE.Group();
   root.name = 'SlidingAssembly';
 
-  const width = 1.8;
+  const width = isThreeTrack ? 2.2 : 1.8;
   const height = 1.6;
-  const frameDepth = 0.14;
+  const frameDepth = isThreeTrack ? 0.17 : 0.14;
   const frameThick = 0.07;
   const sashThick = 0.06;
-  const sashDepth = 0.055;
+  const sashDepth = 0.044;
 
   // Materials
   const { colorTexture, bumpTexture } = createFinishTextures(finish);
@@ -398,52 +497,102 @@ export function buildSlidingWindow(finish, openProgress = 0.40) {
 
   const trackW = width - frameThick * 2;
   const railGeom = new THREE.BoxGeometry(trackW, 0.008, 0.006);
+  const railY = -height / 2 + frameThick + 0.004;
 
-  const bRail1 = new THREE.Mesh(railGeom, trackMat);
-  bRail1.position.set(0, -height / 2 + frameThick + 0.004, 0.028);
-  root.add(bRail1);
-
-  const bRail2 = new THREE.Mesh(railGeom, trackMat);
-  bRail2.position.set(0, -height / 2 + frameThick + 0.004, -0.028);
-  root.add(bRail2);
+  const trackZPositions = isThreeTrack ? [0.044, 0, -0.044] : [0.028, -0.028];
+  trackZPositions.forEach((zPos) => {
+    const rail = new THREE.Mesh(railGeom, trackMat);
+    rail.position.set(0, railY, zPos);
+    root.add(rail);
+  });
 
   // 2. Sliding Panels Dimensions
-  const overlap = 0.06;
-  const bayW = (width - frameThick * 2) / 2 + overlap / 2;
+  const overlap = 0.05;
   const bayH = height - frameThick * 2 - 0.012;
 
-  // Front Left Sliding Sash
+  if (isThreeTrack) {
+    const bayW = (trackW + overlap * 2) / 3;
+    const maxSlide = trackW - bayW;
+
+    const initialX1 = -trackW / 2 + bayW / 2;
+    const initialX2 = 0;
+    const initialX3 = trackW / 2 - bayW / 2;
+
+    const frontSash = createSashPanel(bayW, bayH, sashDepth, sashThick, frameMat, glassMat);
+    frontSash.name = 'Track1SlidingSash';
+    frontSash.position.set(initialX1, 0, trackZPositions[0]);
+    const lock1 = createHandle(true, hardwareMat);
+    lock1.position.set(bayW / 2 - sashThick * 0.6, 0, sashDepth / 2 + 0.006);
+    frontSash.add(lock1);
+    root.add(frontSash);
+
+    const middleSash = createSashPanel(bayW, bayH, sashDepth, sashThick, frameMat, glassMat);
+    middleSash.name = 'Track2SlidingSash';
+    middleSash.position.set(initialX2, 0, trackZPositions[1]);
+    const lock2 = createHandle(true, hardwareMat);
+    lock2.position.set(-bayW / 2 + sashThick * 0.6, 0, sashDepth / 2 + 0.006);
+    middleSash.add(lock2);
+    root.add(middleSash);
+
+    const rearSash = createSashPanel(bayW, bayH, sashDepth, sashThick, frameMat, glassMat);
+    rearSash.name = 'Track3SlidingSash';
+    rearSash.position.set(initialX3, 0, trackZPositions[2]);
+    const lock3 = createHandle(true, hardwareMat);
+    lock3.position.set(-bayW / 2 + sashThick * 0.6, 0, sashDepth / 2 + 0.006);
+    rearSash.add(lock3);
+    root.add(rearSash);
+
+    const setOpen = (progressOrMap) => {
+      const p1 = typeof progressOrMap === 'object' && progressOrMap !== null ? (progressOrMap.panel1 ?? 0) : progressOrMap;
+      const p2 = typeof progressOrMap === 'object' && progressOrMap !== null ? (progressOrMap.panel2 ?? 0) : 0;
+      const p3 = typeof progressOrMap === 'object' && progressOrMap !== null ? (progressOrMap.panel3 ?? 0) : 0;
+
+      frontSash.position.x = initialX1 + Math.max(0, Math.min(1, p1)) * maxSlide;
+      // Centre panel can slide right by half maxSlide
+      middleSash.position.x = initialX2 + Math.max(0, Math.min(1, p2)) * (maxSlide / 2);
+      // Rear panel slides left
+      rearSash.position.x = initialX3 - Math.max(0, Math.min(1, p3)) * maxSlide;
+    };
+
+    setOpen(panelOpen || openProgress);
+    attachMosquitoMeshComponent(root, meshOptions?.enabled ? { enabled: true, width, height, zOffset: -frameDepth / 2 - 0.012 } : null);
+
+    return { root, setOpen, frameMat, type: 'sliding', variantId };
+  }
+
+  // 2-Track Sliding
+  const bayW = trackW / 2 + overlap / 2;
+  const maxSlide = bayW - overlap;
+  const initialFrontX = -width / 4 + overlap / 4;
+  const initialRearX = width / 4 - overlap / 4;
+
   const frontSash = createSashPanel(bayW, bayH, sashDepth, sashThick, frameMat, glassMat);
   frontSash.name = 'FrontSlidingSash';
-  const initialFrontX = -width / 4 + overlap / 4;
-  frontSash.position.set(initialFrontX, 0, 0.028);
+  frontSash.position.set(initialFrontX, 0, trackZPositions[0]);
 
   const frontLock = createHandle(true, hardwareMat);
   frontLock.position.set(bayW / 2 - sashThick * 0.6, 0, sashDepth / 2 + 0.006);
   frontSash.add(frontLock);
-
   root.add(frontSash);
 
-  // Rear Right Sliding Sash
   const rearSash = createSashPanel(bayW, bayH, sashDepth, sashThick, frameMat, glassMat);
   rearSash.name = 'RearSlidingSash';
-  const initialRearX = width / 4 - overlap / 4;
-  rearSash.position.set(initialRearX, 0, -0.028);
+  rearSash.position.set(initialRearX, 0, trackZPositions[1]);
 
   const rearLock = createHandle(true, hardwareMat);
   rearLock.position.set(-bayW / 2 + sashThick * 0.6, 0, sashDepth / 2 + 0.006);
   rearSash.add(rearLock);
-
   root.add(rearSash);
 
-  // Open / Close controller function
-  const maxSlide = bayW - overlap;
-  const setOpen = (progress) => {
-    const slideOffset = Math.max(0, Math.min(1, progress)) * maxSlide;
-    frontSash.position.x = initialFrontX + slideOffset;
+  const setOpen = (progressOrMap) => {
+    const p1 = typeof progressOrMap === 'object' && progressOrMap !== null ? (progressOrMap.panel1 ?? 0) : progressOrMap;
+    const p2 = typeof progressOrMap === 'object' && progressOrMap !== null ? (progressOrMap.panel2 ?? 0) : 0;
+    frontSash.position.x = initialFrontX + Math.max(0, Math.min(1, p1)) * maxSlide;
+    rearSash.position.x = initialRearX - Math.max(0, Math.min(1, p2)) * maxSlide;
   };
 
-  setOpen(openProgress);
+  setOpen(panelOpen || openProgress);
+  attachMosquitoMeshComponent(root, meshOptions?.enabled ? { enabled: true, width, height, zOffset: -frameDepth / 2 - 0.012 } : null);
 
-  return { root, setOpen, frameMat, type: 'sliding' };
+  return { root, setOpen, frameMat, type: 'sliding', variantId };
 }

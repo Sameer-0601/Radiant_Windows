@@ -1,7 +1,13 @@
 import React from 'react';
 import { Layers, Check } from 'lucide-react';
 
-export const ProductSelector = ({ products, activeProduct, onSelectProduct }) => {
+export const ProductSelector = ({
+  products,
+  activeProduct,
+  onSelectProduct,
+  activeVariant,
+  onSelectVariant
+}) => {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -50,6 +56,39 @@ export const ProductSelector = ({ products, activeProduct, onSelectProduct }) =>
           );
         })}
       </div>
+
+      {/* Panel / Track Configuration Selector */}
+      {activeProduct.variants && activeProduct.variants.length > 0 && (
+        <div className="pt-2 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              {activeProduct.id === 'casement' ? 'Panel Configuration' : 'Track Configuration'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {activeProduct.variants.map((variant) => {
+              const isVarSelected = activeVariant?.id === variant.id;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => onSelectVariant && onSelectVariant(variant)}
+                  className={`p-2.5 rounded-xl text-left transition-all border ${
+                    isVarSelected
+                      ? 'bg-[#E31B23]/15 border-[#E31B23] text-white'
+                      : 'bg-white/[0.02] border-white/10 text-slate-300 hover:border-white/25'
+                  }`}
+                >
+                  <div className="text-xs font-bold">{variant.label}</div>
+                  <div className="text-[10px] text-slate-400 leading-snug mt-0.5 line-clamp-2">
+                    {variant.shortDesc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

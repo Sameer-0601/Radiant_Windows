@@ -20,6 +20,32 @@ export const PRODUCTS_3D = [
     defaultOpen: 25,
     depth: '60mm Frame Depth',
     dimensionsDisplay: '1200mm × 1400mm',
+    defaultVariantId: 'casement-2',
+    variants: [
+      {
+        id: 'casement-2',
+        label: '2 Panel',
+        shortDesc: 'Two independently opening shutters',
+        panelCount: 2,
+        trackCount: 0,
+        controls: [
+          { id: 'left', label: 'Left Shutter', defaultValue: 0.35 },
+          { id: 'right', label: 'Right Shutter', defaultValue: 0.35 }
+        ]
+      },
+      {
+        id: 'casement-3',
+        label: '3 Panel',
+        shortDesc: 'Fixed centre panel + independent left & right shutters',
+        panelCount: 3,
+        trackCount: 0,
+        controls: [
+          { id: 'left', label: 'Left Shutter', defaultValue: 0.35 },
+          { id: 'right', label: 'Right Shutter', defaultValue: 0.35 }
+        ],
+        hasFixedCentre: true
+      }
+    ],
     badges: ['High Wind Deflection', 'Multipoint Locking', 'Zero Water Seepage'],
     highlights: [
       'Twin-sash configuration with centered structural T-mullion (AZ03-WHG)',
@@ -43,8 +69,34 @@ export const PRODUCTS_3D = [
     openUnit: '%',
     maxOpen: 100,
     defaultOpen: 40,
-    depth: '80mm 2.5-Track Depth',
+    depth: '80mm Multi-Track Depth',
     dimensionsDisplay: '1500mm × 1400mm',
+    defaultVariantId: 'sliding-2',
+    variants: [
+      {
+        id: 'sliding-2',
+        label: '2 Track',
+        shortDesc: 'Two sliding glass panels',
+        panelCount: 2,
+        trackCount: 2,
+        controls: [
+          { id: 'panel1', label: 'Track 1 Panel (Front)', defaultValue: 0.4 },
+          { id: 'panel2', label: 'Track 2 Panel (Rear)', defaultValue: 0.0 }
+        ]
+      },
+      {
+        id: 'sliding-3',
+        label: '3 Track',
+        shortDesc: 'Three glass panels, each on its own track',
+        panelCount: 3,
+        trackCount: 3,
+        controls: [
+          { id: 'panel1', label: 'Track 1 Panel (Front)', defaultValue: 0.45 },
+          { id: 'panel2', label: 'Track 2 Panel (Centre)', defaultValue: 0.0 },
+          { id: 'panel3', label: 'Track 3 Panel (Rear)', defaultValue: 0.0 }
+        ]
+      }
+    ],
     badges: ['Smooth Roller Glide', 'Anti-Lift Block Safety', 'Wool-Pile Weather Strips'],
     highlights: [
       'Precision extruded low-friction aluminum bottom track rail',
@@ -152,6 +204,20 @@ export const FINISHES_3D = [
     grainScale: 0.1,
     description: '90% Resin core high-reflectance UV Titanium Dioxide white extrusion with smooth satin sheen.',
     warranty: 'Tropical Formulation Guarantee (DIN 16830)'
+  },
+  {
+    id: 'solid-black',
+    name: 'Solid Black',
+    tab: 'solid',
+    category: 'Solid Co-extruded',
+    hex: '#141619',
+    secondaryHex: '#0A0B0D',
+    gradient: 'linear-gradient(135deg, #0A0B0D 0%, #23272C 50%, #0A0B0D 100%)',
+    roughness: 0.34,
+    metalness: 0.05,
+    grainScale: 0.1,
+    description: 'Deep satin co-extruded solid black profile for bold modern architectural contrast.',
+    warranty: 'Tropical Formulation Guarantee (DIN 16830)'
   }
 ];
 
@@ -161,3 +227,14 @@ export const CAMERA_PRESETS = [
   { id: 'side', label: 'Side Profile', azimuth: 75, elevation: 8, distance: 3.3 },
   { id: 'detail', label: 'Handle Detail', azimuth: 20, elevation: 5, distance: 2.1 }
 ];
+
+// Optional Mosquito Mesh component architecture
+export const MESH_CONFIG = {
+  enabled: true,
+  status: 'optional_toggle',
+  label: 'Mosquito Mesh Screen',
+  options: [
+    { id: 'none', label: 'No Mesh' },
+    { id: 'mesh', label: 'With Mosquito Mesh' }
+  ]
+};

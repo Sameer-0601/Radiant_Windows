@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { TrustStats } from './components/TrustStats';
@@ -17,6 +17,26 @@ const Radiant3DStudio = React.lazy(() =>
 );
 
 function App() {
+  useEffect(() => {
+    const elements = document.querySelectorAll('.reveal-on-scroll');
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#070D18] text-[#E2E8F0] selection:bg-[#E31B23] selection:text-white overflow-x-hidden">
       {/* 1. Header & Navigation */}
@@ -27,16 +47,16 @@ function App() {
         <Hero />
 
         {/* 3. Company Trust Statistics */}
-        <TrustStats />
+        <div className="reveal-on-scroll"><TrustStats /></div>
 
         {/* 4. About Radiant Window Systems LLP */}
-        <About />
+        <div className="reveal-on-scroll"><About /></div>
 
         {/* 5. Products and Services */}
-        <ProductsServices />
+        <div className="reveal-on-scroll"><ProductsServices /></div>
 
         {/* 6. AMAZE uPVC Technical Catalog (Casement, Sliding, Auxiliary, Reinforcement) */}
-        <UpvcTechnicalCatalog />
+        <div className="reveal-on-scroll"><UpvcTechnicalCatalog /></div>
 
         {/* 7. Radiant 3D Studio Architectural Configurator (Lazy Loaded) */}
         <React.Suspense fallback={
@@ -51,16 +71,16 @@ function App() {
         </React.Suspense>
 
         {/* 8. Why Radiant Window Systems LLP */}
-        <WhyRadiant />
+        <div className="reveal-on-scroll"><WhyRadiant /></div>
 
         {/* 9. Projects and Client Showcase */}
-        <ProjectsClients />
+        <div className="reveal-on-scroll"><ProjectsClients /></div>
 
         {/* 10. Get a Quote Form */}
-        <QuoteForm />
+        <div className="reveal-on-scroll"><QuoteForm /></div>
 
         {/* 11. Factory Locations & Experience Centers */}
-        <FactoryLocations />
+        <div className="reveal-on-scroll"><FactoryLocations /></div>
       </main>
 
       {/* 12. Corporate Technical Footer */}

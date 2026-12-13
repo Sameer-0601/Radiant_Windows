@@ -13,6 +13,13 @@ export const ConfiguratorPanel = ({
   products,
   activeProduct,
   onSelectProduct,
+  activeVariant,
+  onSelectVariant,
+  panelOpen,
+  onPanelOpenChange,
+  meshConfig,
+  meshEnabled,
+  onToggleMesh,
   finishes,
   activeFinish,
   onSelectFinish,
@@ -24,6 +31,7 @@ export const ConfiguratorPanel = ({
   // Construct direct WhatsApp link for this exact configuration
   const whatsappMsg = `*Enquiry from Radiant 3D Studio*%0A` +
     `*System:* ${encodeURIComponent(activeProduct.name)} (${activeProduct.profileCode})%0A` +
+    `*Configuration:* ${encodeURIComponent(activeVariant?.label || 'Standard')}%0A` +
     `*Finish:* ${encodeURIComponent(activeFinish.name)} (${activeFinish.category})%0A` +
     `*Reinforcement:* ${encodeURIComponent(activeProduct.reinforcement)}%0A` +
     `*Acoustic Rating:* ${encodeURIComponent(activeProduct.acoustic)}%0A` +
@@ -51,12 +59,80 @@ export const ConfiguratorPanel = ({
           </p>
         </div>
 
-        {/* 1. Product Type Selector */}
+        {/* 1. Product Type & Panel/Track Selector */}
         <ProductSelector
           products={products}
           activeProduct={activeProduct}
           onSelectProduct={onSelectProduct}
+          activeVariant={activeVariant}
+          onSelectVariant={onSelectVariant}
         />
+
+        {/* Independent Shutter / Panel Controls */}
+        {activeVariant?.controls && activeVariant.controls.length > 0 && (
+          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                {activeProduct.id === 'casement' ? 'Independent Shutter Control' : 'Independent Track Control'}
+              </span>
+              {activeVariant.hasFixedCentre && (
+                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30">
+                  Centre Fixed
+                </span>
+              )}
+            </div>
+            <div className="space-y-2">
+              {activeVariant.controls.map((ctrl) => {
+                const val = panelOpen?.[ctrl.id] ?? ctrl.defaultValue ?? 0;
+                const displayVal = activeProduct.id === 'casement'
+                  ? `${Math.round(val * activeProduct.maxOpen)}°`
+                  : `${Math.round(val * 100)}%`;
+                return (
+                  <div key={ctrl.id} className="space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-slate-300 font-medium">{ctrl.label}</span>
+                      <span className="font-mono text-red-400">{displayVal}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={val}
+                      onChange={(e) => onPanelOpenChange && onPanelOpenChange(ctrl.id, parseFloat(e.target.value))}
+                      className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-[#E31B23]"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Optional Mosquito Mesh Toggle */}
+        {meshConfig?.enabled && (
+          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 block">
+                {meshConfig.label || 'Mosquito Mesh'}
+              </span>
+              <span className="text-[11px] text-slate-300">
+                {meshEnabled ? 'Mesh Screen Added' : 'No Mesh'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onToggleMesh && onToggleMesh()}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                meshEnabled
+                  ? 'bg-[#E31B23]/20 border-[#E31B23] text-white'
+                  : 'bg-white/5 border-white/15 text-slate-300 hover:border-white/30'
+              }`}
+            >
+              {meshEnabled ? 'Remove Mesh' : 'Add Mesh'}
+            </button>
+          </div>
+        )}
 
         {/* 2. Finish & Material Selector */}
         <FinishSelector

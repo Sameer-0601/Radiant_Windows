@@ -1,19 +1,45 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ArrowRight, 
   Sliders, 
   MessageSquare, 
-  CheckCircle2
+  CheckCircle2,
+  Box
 } from 'lucide-react';
 import { BRAND_IDENTITY } from '../data/radiantData';
 
-export const Hero = () => {
+export const Hero = ({ videoSrc = null, mobileVideoSrc = null }) => {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  );
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const viewportQuery = window.matchMedia('(max-width: 767px)');
+
+    const onMotionChange = (e) => setPrefersReducedMotion(e.matches);
+    const onViewportChange = (e) => setIsMobileViewport(e.matches);
+
+    motionQuery.addEventListener('change', onMotionChange);
+    viewportQuery.addEventListener('change', onViewportChange);
+    return () => {
+      motionQuery.removeEventListener('change', onMotionChange);
+      viewportQuery.removeEventListener('change', onViewportChange);
+    };
+  }, []);
+
+  const activeVideoSrc = isMobileViewport && mobileVideoSrc ? mobileVideoSrc : videoSrc;
+  const shouldRenderVideo = Boolean(activeVideoSrc) && !videoFailed && !prefersReducedMotion;
   return (
     <section className="relative pt-28 pb-16 sm:pt-36 sm:pb-28 overflow-hidden bg-[#050B14]">
-      {/* Background Architectural Grid & Subtle Radial Glows */}
+      {/* Background Architectural Grid & Subtle Ambient Radial Glows */}
       <div className="absolute inset-0 bg-grid-pattern opacity-30 pointer-events-none"></div>
-      <div className="absolute top-1/4 -left-36 w-96 h-96 bg-[#E31B23]/12 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute top-1/2 -right-36 w-[500px] h-[500px] bg-blue-900/10 rounded-full blur-[180px] pointer-events-none"></div>
+      <div className="absolute top-1/4 -left-36 w-96 h-96 bg-[#E31B23]/12 rounded-full blur-[140px] pointer-events-none animate-ambient-glow"></div>
+      <div className="absolute top-1/2 -right-36 w-[500px] h-[500px] bg-blue-900/10 rounded-full blur-[180px] pointer-events-none animate-ambient-glow"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-10">
         
@@ -112,13 +138,28 @@ export const Hero = () => {
           <div className="lg:col-span-5 relative">
             <div className="relative rounded-2xl overflow-hidden glass-panel border-white/15 p-2 shadow-2xl">
               
-              {/* Authentic window photography from brochure assets */}
+              {/* Authentic window photography with restrained cinematic motion (video-ready slot) */}
               <div className="relative h-[440px] sm:h-[480px] rounded-xl overflow-hidden bg-[#0A1322]">
-                <img
-                  src="/assets/colour-window.jpg"
-                  alt="Radiant Window Systems LLP ASA Golden Oak Finished Architectural Casement Window"
-                  className="w-full h-full object-contain p-2 object-center"
-                />
+                {shouldRenderVideo ? (
+                  <video
+                    className="w-full h-full object-cover object-center pointer-events-none"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    poster="/assets/hero-architectural-showcase.jpg"
+                    onError={() => setVideoFailed(true)}
+                  >
+                    <source src={activeVideoSrc} type="video/mp4" />
+                  </video>
+                ) : (
+                  <img
+                    src="/assets/hero-architectural-showcase.jpg"
+                    alt="Contemporary luxury villa featuring Radiant Window Systems Golden Oak uPVC casement and modern aluminium sliding windows"
+                    className="w-full h-full object-cover object-center animate-hero-showcase"
+                  />
+                )}
                 
                 {/* Subtle gradient vignette */}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050B14] via-transparent to-transparent opacity-80"></div>
@@ -146,7 +187,13 @@ export const Hero = () => {
 
                   <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400 font-mono">
                     <span>Acoustic: Up to 40 dB</span>
-                    <span className="text-white font-semibold">Class A Profile</span>
+                    <a
+                      href="#finishes"
+                      className="inline-flex items-center gap-1.5 text-white hover:text-red-400 font-semibold transition-colors"
+                    >
+                      <Box className="w-3.5 h-3.5 text-[#E31B23]" />
+                      <span>Explore in 3D</span>
+                    </a>
                   </div>
                 </div>
 
